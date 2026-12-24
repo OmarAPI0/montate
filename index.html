@@ -529,7 +529,7 @@ function casilla(texto,marcada,tipo){ const l=document.createElement('label'); l
 function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El recorrido es muy corto todavía.');
   const grabado=modo==='grabar'; apagar(); cuerpo.remove('grabando'); cuerpo.add('formulario'); barraA.replaceChildren();
   const [l1,leerRuta]=preguntaRuta();
-  const [l2,precio]=campo('Pasaje en RD$','Ej: 35'); precio.inputMode='numeric';
+  const [l2,precio]=campo('Pasaje en RD$ (obligatorio)','Ej: 35'); precio.inputMode='numeric';
   const l3=document.createElement('label'); l3.textContent='Vehículo'; const tipo=document.createElement('select'); ['Guagua','Carro de concho','Minibús'].forEach(t=>tipo.add(new Option(t))); l3.appendChild(tipo);
   const partes=['Toda la ruta','Solo un tramo','No sé'].map((t,i)=>{ const [l,r]=casilla(t,i===2,'radio'); r.name='parte'; r.value=t; return [l,r]; });
   const [l4,nota]=campo('Notas (opcional)','Horario, letrero o referencia','textarea');
@@ -541,7 +541,7 @@ function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El 
     if(v){ m.invalidateSize(); m.fitBounds(L.latLngBounds(puntos),{padding:[25,25],animate:false}); } },'enlace');
   ficha.innerHTML='';
   ficha.append(cabecera_('Datos del viaje',cancelar),rev,parrafo((metrosDe(puntos)/1000).toFixed(2)+' km '+(grabado?'grabados':'trazados')), l1,l2,l3,titulo_('¿Qué parte recorriste?',1),...partes.map(x=>x[0]),l4,l5,c1,c2,
-    botonA('Guardar aporte',()=>{ if(precio.value.trim()&&!/^\d{1,4}$/.test(precio.value.trim())){ aviso.textContent='El pasaje va solo en números.'; return precio.focus(); }
+    botonA('Guardar aporte',()=>{ if(!/^\d{1,4}$/.test(precio.value.trim())){ aviso.textContent=precio.value.trim()?'El pasaje va solo en números.':'Escribe cuánto es el pasaje.'; return precio.focus(); }
       const ruta=leerRuta(); if(ruta===null){ aviso.textContent=faltaRuta(); return; }
       if(!acepto.checked){ aviso.textContent='Marca la casilla para aceptar.'; return; }
       const ok=guardarAporte({clase:'recorrido',ruta,precio:precio.value.trim(),tipo:tipo.value,completo:partes.find(x=>x[1].checked)[1].value,nota:nota.value.trim(),quien:quien.value.trim(),
