@@ -391,7 +391,7 @@ function misNotas(){ ficha.innerHTML=''; const n=leer('reportes');
       (navigator.clipboard?navigator.clipboard.writeText(texto):Promise.reject()).then(()=>aviso.textContent='✔ Copiado',()=>aviso.textContent='Cópialo a mano: ya está seleccionado.'); }),
     boton_('Borrar notas',()=>{ if(confirm('¿Borrar tus '+n.length+' notas? No se pueden recuperar.')){ guardar('reportes',[]); pintar(); } }),aviso); ficha.scrollTop=0; }
 // Sección Aportar: grabar o trazar un recorrido, pasaje y cambios. Sin cuenta; se guarda en el equipo hasta que la persona lo envíe.
-const BUZON={"url": ""};
+const BUZON={"url": "https://script.google.com/macros/s/AKfycbzoBt5tKcdeNZokQsBVT-7Djs6J0Yx47mL_VLHmQegvvV09wpcKQFPidMyAPLTAHcPQOQ/exec"};
 const capaAporte=L.layerGroup().addTo(m);
 const barraA=L.DomUtil.create('div','',mapaDiv); barraA.id='barra-aporte'; L.DomEvent.disableClickPropagation(barraA);
 let puntos=[], modo=null, vigia=null, pantalla=null, pausado=false;
