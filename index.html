@@ -203,6 +203,8 @@ catch(e){ respaldo(); }
 const pines = L.layerGroup().addTo(m), linea = L.layerGroup().addTo(m);
 const esc = t => String(t).replace(/[&<>"]/g, c => '&#'+c.charCodeAt(0)+';');
 const plano = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const clave=t=>plano(t).replace(/[\s-]/g,'');   // C30, C-30 y C 30 son lo mismo
+const nombreRuta=r=>R.filter(x=>x.ruta===r.ruta).length>1?r.ruta+' · '+r.tipo+' · '+r.sindicato:r.ruta;
 // Fondo suave, lineas con borde, flechas e iconos.
 const VERDE='#19A55A', AZUL='#1D5FD1';
 function trazo(p,ok){ L.polyline(p,{color:ok?'#0B4F2E':'#fff',weight:ok?11:10,opacity:ok?1:.9,interactive:false}).addTo(linea);
@@ -230,7 +232,7 @@ function linea2(capa,p,c,obra){ L.polyline(p,{color:'#fff',weight:8,interactive:
 METRO.forEach(l=>{ const c=l.ref==='1'?'#1565C0':'#D32F2F'; linea2(capaMetro,l.tramos,c);
   l.estaciones.forEach(([n,la,lo])=>estacion(capaMetro,n,la,lo,c,'🚇 '+n+' · Línea '+l.ref)); });
 TELE.forEach(l=>{ const c=l.obra?'#6B7280':'#0E9F8E'; linea2(capaTele,l.tramo,c,l.obra);
-  l.estaciones.forEach(([n,la,lo,obra])=>estacion(capaTele,n,la,lo,c,'🚡 '+n+(obra?' · en obra según el mapa':''))); });
+  l.estaciones.forEach(([n,la,lo,obra])=>estacion(capaTele,n,la,lo,c,'🚡 '+n+(l.obra||obra?' · en obra o propuesta según el mapa':''))); });
 const mapaDiv=document.getElementById('mapa');
 const ICONO_FILTRO={metro:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M9 14h.01M15 14h.01M8 21l2-4M16 21l-2-4"/>',
   tele:'<path d="M3 6l18-3M12 5v5"/><rect x="6" y="10" width="12" height="11" rx="3"/><path d="M6 15h12"/>',
@@ -244,7 +246,7 @@ function limpiar(){ linea.clearLayers(); m.closePopup(); boton.style.display='no
 function listaMetro(){ limpiar(); METRO.forEach(l=>{ titulo((l.ref==='1'?'🔵 ':'🔴 ')+l.nombre+' · '+l.estaciones.length+' estaciones');
   l.estaciones.forEach(([n,la,lo],i)=>fila(i+1,esc(n),()=>ir(n,la,lo,'🚇 '+esc(n)+' · Línea '+esc(l.ref)))); }); }
 function listaTele(){ limpiar(); TELE.forEach(l=>{ titulo('🚡 '+l.nombre+(l.obra?' · en obra o propuesta según el mapa':''));
-  l.estaciones.forEach(([n,la,lo],i)=>fila(i+1,esc(n),()=>ir(n,la,lo,'🚡 '+esc(n)))); }); }
+  l.estaciones.forEach(([n,la,lo,obra],i)=>fila(i+1,esc(n),()=>ir(n,la,lo,'🚡 '+esc(n)+(l.obra||obra?'<br>⚠️ En obra o propuesta según el mapa':'')))); }); }
 function alternar(capa,b,lista,puntos){ const ver_=!m.hasLayer(capa);
   if(ver_){ capa.addTo(m); m.fitBounds(L.latLngBounds(puntos),{padding:[30,30],animate:false}); } else m.removeLayer(capa);
   b.classList.toggle('on',ver_); mapaDiv.classList.toggle('conmetro',m.hasLayer(capaMetro)||m.hasLayer(capaTele));
@@ -313,7 +315,7 @@ sentido('ida');
 }
 function ver(r){ linea.clearLayers();
   if(r.ruta==='R11'){ fichaR11(r); return; }
-  if(T[r.ruta]||r.ruta==='M-47'||r.po||r.pd||r.punto) solo();
+  solo(); m.closePopup();   // el botón Volver sale siempre
   const k=r.ruta==='M-47'?'duarte':r.ruta;
   if(T[k]){trazo(T[k],false); const l=L.polyline(T[k]);
     if(!Array.isArray(T[k][0][0])){ punto(T[k][0],'Inicio','🚌',AZUL,true); punto(T[k][T[k].length-1],'Final','🏁','#6C3CE1',true); } m.fitBounds(l.getBounds(),{padding:[30,30],animate:false});
@@ -322,7 +324,7 @@ function ver(r){ linea.clearLayers();
   if(r.po||r.pd){ const p=[]; [['po','Origen: ',r.origen],['pd','Destino: ',r.destino]].forEach(([k,e,n])=>{ if(r[k]){ p.push(r[k]); L.marker(r[k]).addTo(linea).bindTooltip(e+esc(n),{permanent:true,direction:k==='po'?'top':'bottom'}); }});
     if(p.length>1) m.fitBounds(p,{padding:[90,90],animate:false}); else m.setView(p[0],14,{animate:false}); return; }
   if(r.punto){ m.setView(r.punto,15,{animate:false}); L.popup().setLatLng(r.punto).setContent('<b>'+esc(r.ruta)+'</b><br>Zona de '+esc(r.zona)+' (aproximada)').openOn(m); }
-  else alert('Todavía no sabemos dónde queda la ruta '+r.ruta); }
+  else m.setView([18.49,-69.93],12,{animate:false}); }
 function vehiculo(t){ const d=/carro/i.test(t)?'<path d="M5 17H3v-5l2-5h14l2 5v5h-2M5 12h14M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'
     :/micro|mini/i.test(t)?'<path d="M5 17H2V6h14l6 6v5h-3M2 12h20M9 6v6M15 6v6M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'
     :'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 15h.01M16 15h.01M7 18v3M17 18v3"/>';
@@ -330,7 +332,7 @@ function vehiculo(t){ const d=/carro/i.test(t)?'<path d="M5 17H3v-5l2-5h14l2 5v5
 function listar(v){
   const L_=document.getElementById('lista'); L_.innerHTML='';
   v.forEach(r=>{const d=document.createElement('div'); d.className='f ruta'; const precio=/^[0-9]/.test(String(r.costo));
-    d.innerHTML='<span class="ico">'+vehiculo(r.tipo)+'</span><div class="datos"><b>'+esc(r.ruta)+(esFav(r)?' <span class="mio">♥</span>':'')+'</b>'+(r.origen?esc(r.origen)+' → '+esc(r.destino):esc(r.zona||'Sin ubicación'))
+    d.innerHTML='<span class="ico">'+vehiculo(r.tipo)+'</span><div class="datos"><b>'+esc(nombreRuta(r))+(esFav(r)?' <span class="mio">♥</span>':'')+'</b>'+(r.origen?esc(r.origen)+' → '+esc(r.destino):esc(r.zona||'Sin ubicación'))
       +'<div class="pie">'+estado(r)+'<span class="'+(precio?'precio':'falta')+'">'+(precio?'RD$'+esc(r.costo):'Tarifa sin confirmar')+'</span></div></div><span class="va">›</span>';
     pulsable(d,()=>ver(r)); L_.appendChild(d);}); }
 function pulsable(d,clic){ d.onclick=clic; d.tabIndex=0; d.setAttribute('role','button');
@@ -346,8 +348,8 @@ function zona(z,l){ linea.clearLayers(); m.closePopup(); boton.style.display='bl
   h.innerHTML='<b>'+esc(z)+'</b><span>'+l.length+(l.length>1?' rutas':' ruta')+'</span>';
   L_.prepend(h); L_.scrollTop=0; }
 function pintar(){ const q=plano(document.getElementById('q').value);
-  const junto=t=>t.replace(/[\s-]/g,''), q2=junto(q);   // C30, C-30 y C 30 son lo mismo
-  const v=R.filter(r=>plano([r.ruta,r.zona||'',r.sindicato,r.tipo,r.origen||'',r.destino||''].join(' ')).includes(q)||(q2&&junto(plano(r.ruta)).includes(q2)));
+  const q2=clave(q);
+  const v=R.filter(r=>plano([r.ruta,r.zona||'',r.sindicato,r.tipo,r.origen||'',r.destino||''].join(' ')).includes(q)||(q2&&clave(r.ruta).includes(q2)));
   v.sort((a,b)=>(!!T[b.ruta]-!!T[a.ruta])||(!!b.origen-!!a.origen)||(!!b.zona-!!a.zona));
   linea.clearLayers(); sola=false; boton.style.display='none';
   grupos={}; v.filter(r=>r.punto).forEach(r=>(grupos[r.zona]=grupos[r.zona]||[]).push(r)); rotular();
@@ -388,7 +390,7 @@ new MutationObserver(()=>{ ficha.classList.remove('sube'); void ficha.offsetWidt
 // Favoritas, reportes "Esto está mal", compartir y frases para el chofer. Se guarda solo en este equipo.
 const leer=k=>{ try{ return JSON.parse(localStorage.getItem(k))||[]; }catch(e){ return []; } };
 const guardar=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
-const esFav=r=>leer('favoritas').includes(r.ruta);
+const esFav=r=>leer('favoritas').includes(nombreRuta(r));
 const AVISO='Rutas de referencia: pueden cambiar. Confirma con el chofer.';
 const tarifa=r=>/^\d/.test(String(r.costo))?'RD$'+r.costo:'Tarifa sin confirmar';
 const etiqueta=ok=>ok?'<span class="est ok">Confirmada en parte</span>':'<span class="est">Sin confirmar</span>';
@@ -410,20 +412,21 @@ function chofer(caja){ const i=document.createElement('input'); i.className='lug
 function formulario(r,caja){ const t=document.createElement('textarea'); t.placeholder='¿Qué está mal? Ej: no pasa por esa calle, el pasaje es RD$35…';
   const aviso=document.createElement('small');
   caja.replaceChildren(t,boton_('Guardar',()=>{ if(!t.value.trim()) return t.focus();
-    const ok=guardarAporte({clase:'cambio',ruta:r.ruta,precio:'',nota:t.value.trim(),puntos:[]});
+    const ok=guardarAporte({clase:'cambio',ruta:nombreRuta(r),precio:'',nota:t.value.trim(),puntos:[]});
     aviso.textContent=ok?'✔ Guardado. Envíalo desde Aportar → Mis aportes.':'⚠️ No se pudo guardar en este equipo.'; if(ok) t.value=''; }),aviso); caja.scrollIntoView({block:'nearest'}); t.focus(); }
 // Vista de una ruta: botones flotantes, leyenda y ficha.
 const corazon=L.DomUtil.create('button','',mapaDiv); corazon.id='corazon'; L.DomEvent.disableClickPropagation(corazon);
 const leyenda=L.DomUtil.create('div','',mapaDiv); leyenda.id='leyenda';
 function pintarCorazon(r){ corazon.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3 13.2 3 8.9A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 1.9c0 4.300-4 7.700-9 11.600z"/></svg>'; corazon.classList.toggle('on',esFav(r)); corazon.title=esFav(r)?'Quitar de favoritas':'Guardar en favoritas';
-  corazon.onclick=()=>{ const f=leer('favoritas'); guardar('favoritas',esFav(r)?f.filter(x=>x!==r.ruta):f.concat(r.ruta)); pintarCorazon(r); }; }
+  corazon.onclick=()=>{ const f=leer('favoritas'); guardar('favoritas',esFav(r)?f.filter(x=>x!==nombreRuta(r)):f.concat(nombreRuta(r))); pintarCorazon(r); }; }
 const verBase=ver;
 ver=function(r){ document.body.classList.add('detalle'); alto(innerHeight*.52,false); m.invalidateSize();
   leyenda.innerHTML=(r.ruta==='R11'?'<span><i></i>Confirmado</span>':'')+'<span><i class="r"></i>Sin confirmar</span>';
   const conTrazo=r.ruta==='R11'||T[r.ruta==='M-47'?'duarte':r.ruta]; leyenda.style.visibility=conTrazo?'visible':'hidden';
   verBase(r); pintarCorazon(r);
   if(r.ruta!=='R11'){ ficha.innerHTML='<b class="codigo">'+esc(r.ruta)+'</b><div class="sub">'+estado(r)+' <span class="'+(/^\d/.test(String(r.costo))?'':'falta')+'">'+esc(tarifa(r))+'</span></div><p>'
-      +(r.origen?esc(r.origen)+' → '+esc(r.destino):'Zona: '+esc(r.zona||'sin ubicación'))+'<br><small>'+esc(r.tipo)+' · '+esc(r.sindicato)+'</small></p>'; }
+      +(r.origen?esc(r.origen)+' → '+esc(r.destino):'Zona: '+esc(r.zona||'sin ubicación'))+'<br><small>'+esc(r.tipo)+' · '+esc(r.sindicato)+'</small></p>'
+      +(conTrazo||r.po||r.pd||r.punto?'':'<p class="falta">📍 Todavía no sabemos por dónde pasa esta ruta.</p>'); }
   const caja=document.createElement('div'); caja.className='caja';
   const b=document.createElement('button'); b.className='principal'; b.innerHTML=ICO.chat; b.append('Qué le digo al chofer'); b.onclick=()=>chofer(caja);
   const dos=document.createElement('div'); dos.className='dos'; dos.append(boton_('WhatsApp',()=>compartir(r),ICO.enviar), boton_('Reportar error',()=>formulario(r,caja),ICO.bandera));
@@ -443,7 +446,7 @@ function misNotas(){ ficha.innerHTML=''; const n=leer('reportes');
 // Sección Aportar: grabar o trazar un recorrido, pasaje y cambios. Sin cuenta; se guarda en el equipo hasta que la persona lo envíe.
 const BUZON={"url": "https://script.google.com/macros/s/AKfycbzoBt5tKcdeNZokQsBVT-7Djs6J0Yx47mL_VLHmQegvvV09wpcKQFPidMyAPLTAHcPQOQ/exec"};
 const capaAporte=L.layerGroup().addTo(m);
-const barraA=L.DomUtil.create('div','',mapaDiv); barraA.id='barra-aporte'; L.DomEvent.disableClickPropagation(barraA);
+const barraA=L.DomUtil.create('div','',mapaDiv); barraA.id='barra-aporte'; L.DomEvent.disableClickPropagation(barraA); L.DomEvent.on(barraA,'click',L.DomEvent.stopPropagation);   // Deshacer no debe marcar un punto
 let puntos=[], modo=null, vigia=null, pantalla=null, pausado=false;
 const cuerpo=document.body.classList;
 const metrosDe=p=>p.reduce((s,x,i)=>i?s+m.distance(p[i-1],x):0,0);
@@ -456,7 +459,7 @@ function titulo_(t,clase){ const h=document.createElement(clase?'h3':'h2'); h.te
 function cabecera_(texto,clic){ const c=document.createElement('div'); c.className='cab'; const b=botonA('',clic,'volver'); b.innerHTML='<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; b.setAttribute('aria-label','Volver'); c.append(b,titulo_(texto)); return c; }
 function barra(texto,...botones){ const s=document.createElement('div'); s.textContent=texto; const f=document.createElement('div'); f.append(...botones); barraA.replaceChildren(s,f); }
 function apagar(){ if(vigia!==null) navigator.geolocation.clearWatch(vigia); vigia=null; if(pantalla) pantalla.release().catch(()=>{}); pantalla=null; m.off('click',tocar); }
-function limpiarAporte(){ apagar(); pausado=false; modo=null; puntos=[]; capaAporte.clearLayers(); barraA.replaceChildren(); cuerpo.remove('aportando','grabando','formulario','viendo','gps'); }
+function limpiarAporte(){ apagar(); m.closePopup(); pausado=false; modo=null; puntos=[]; capaAporte.clearLayers(); barraA.replaceChildren(); cuerpo.remove('aportando','grabando','formulario','viendo','gps'); }
 function cerrarAporte(){ limpiarAporte(); m.invalidateSize(); pintar(); }
 function cancelar(){ if(puntos.length>1&&!confirm('¿Descartar este recorrido? No se puede recuperar.')) return; if(modo==='grabar') olvidarGrabacion(); cerrarAporte(); }
 function opcion(ico,nombre,detalle,clic){ const d=document.createElement('button'); d.className='opcion'; d.innerHTML=svg(ico)+'<span><b></b><small></small></span><i>›</i>';
@@ -472,17 +475,19 @@ function menuAportar(){ ficha.innerHTML=''; const mis=leer('aportes').length, no
   if(notas) ficha.append(botonA('Mis notas ('+notas+')',misNotas,'grande'));
   ficha.scrollTop=0; }
 function guardarAporte(a){ return guardar('aportes',leer('aportes').concat({id:nuevoId(),fecha:new Date().toISOString().slice(0,10),...a})); }
+// El nombre tal como está en el catálogo, aunque se escriba sin guiones o en minúsculas.
+const rutaConocida=t=>R.map(nombreRuta).find(n=>clave(n)===clave(t));
 // Campo de ruta: despliega las que hay y también deja escribir una nueva.
 function selectorRuta(rotulo,ej){ const caja=document.createElement('div'); caja.className='selector';
   const [l,i]=campo(rotulo,ej); i.autocomplete='off';
   const flecha=botonA('',()=>{ if(ops.hidden){ abrirOps(''); i.focus(); } else ops.hidden=true; },'flecha'); flecha.type='button'; flecha.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'; flecha.title='Ver las rutas';
   const fila_=document.createElement('div'); fila_.className='entrada-ruta'; fila_.append(i,flecha);
   const ops=document.createElement('div'); ops.className='ops'; ops.hidden=true;
-  const nombres=[...new Set(R.map(r=>r.ruta))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-  function abrirOps(texto){ const t=plano(texto.trim()), hay=nombres.filter(n=>plano(n).includes(t)); ops.replaceChildren();
+  const nombres=[...new Set(R.map(nombreRuta))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+  function abrirOps(texto){ const t=clave(texto), hay=nombres.filter(n=>clave(n).includes(t)); ops.replaceChildren();
     const poner=(visto,v,clase)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=visto; b.className=clase||'';
       b.onpointerdown=e=>e.preventDefault(); b.onclick=()=>{ i.value=v; ops.hidden=true; }; ops.appendChild(b); };
-    if(t&&!nombres.some(n=>plano(n)===t)) poner('＋ Usar «'+texto.trim()+'» como ruta nueva',texto.trim(),'nueva');
+    if(t&&!rutaConocida(texto)) poner('＋ Usar «'+texto.trim()+'» como ruta nueva',texto.trim(),'nueva');
     hay.forEach(n=>poner(n,n)); ops.hidden=!ops.childElementCount; ops.scrollTop=0; }
   i.onfocus=i.onclick=()=>abrirOps(''); i.oninput=()=>abrirOps(i.value);
   i.onblur=()=>setTimeout(()=>{ if(!caja.contains(document.activeElement)) ops.hidden=true; },200);
@@ -490,13 +495,13 @@ function selectorRuta(rotulo,ej){ const caja=document.createElement('div'); caja
 // Pasaje o cambio de una ruta, sin recorrido.
 function dato(clase){ ficha.innerHTML=''; const [l1,nombre]=selectorRuta('¿De qué ruta?','Elige o escribe una ruta');
   
-  const [l2,valor]=clase==='pasaje'?campo('¿Cuánto pagaste?','RD$'):campo('¿Qué cambió?','Horario, recorrido, dónde se coge…','textarea'); if(clase==='pasaje') soloNumeros(valor);
+  const [l2,valor]=clase==='pasaje'?campo('¿Cuánto pagaste?','RD$'):campo('¿Qué cambió?','Horario, recorrido, dónde se coge…','textarea'); if(clase==='pasaje') valor.inputMode='decimal';
   const aviso=document.createElement('p'); aviso.className='falta';
   const info=parrafo('ⓘ  Revisamos cada aporte antes de publicarlo.'); info.className='info';
   ficha.append(cabecera_(clase==='pasaje'?'Actualizar pasaje':'Reportar un cambio',()=>pintar()),l1,l2,info,
     botonA('Guardar aporte',()=>{ const v=valor.value.trim(); if(!nombre.value.trim()||!v){ aviso.textContent='Completa los dos campos.'; return; }
-      if(clase==='pasaje'&&!/^\d{1,4}$/.test(v)){ aviso.textContent='El pasaje va solo en números.'; return; }
-      if(!guardarAporte({clase,ruta:nombre.value.trim(),precio:clase==='pasaje'?v:'',nota:clase==='cambio'?v:'',puntos:[]})){ aviso.textContent='⚠️ No se pudo guardar en este equipo.'; return; }
+      if(clase==='pasaje'&&!leerPasaje(v)){ aviso.textContent=MAL_PASAJE; return; }
+      if(!guardarAporte({clase,ruta:rutaConocida(nombre.value)||nombre.value.trim(),precio:clase==='pasaje'?leerPasaje(v):'',nota:clase==='cambio'?v:'',puntos:[]})){ aviso.textContent='⚠️ No se pudo guardar en este equipo.'; return; }
       misAportes(); },'grande fuerte'),aviso); ficha.scrollTop=0; }
 // ¿Es una ruta que ya está, una nueva o no se sabe? Se pregunta antes de empezar y se puede corregir al final.
 let viaje={clase:'ya',nombre:'',de:'',a:''};
@@ -510,7 +515,7 @@ function preguntaRuta(){ const caja=document.createElement('div'); caja.classNam
   // Devuelve el texto para la hoja, o null si falta algo.
   const leerRuta=()=>{ const c=viaje.clase; viaje.nombre=(c==='ya'?cual:nombre).value.trim(); viaje.de=de.value.trim(); viaje.a=hasta.value.trim();
     if(c==='nose') return 'Sin identificar';
-    if(c==='ya') return R.some(r=>r.ruta===viaje.nombre)?viaje.nombre:null;
+    if(c==='ya') return rutaConocida(viaje.nombre)||null;
     if(!viaje.nombre&&!(viaje.de&&viaje.a)) return null;
     return 'NUEVA: '+(viaje.nombre||'sin nombre')+(viaje.de||viaje.a?' ('+(viaje.de||'?')+' → '+(viaje.a||'?')+')':''); };
   return [caja,leerRuta]; }
@@ -549,12 +554,14 @@ function recortar(p,d){ const km=p.reduce((s,x,i)=>i?s.concat(s[i-1]+m.distance(
   const en=s=>{ let i=1; while(i<p.length-1&&km[i]<s) i++; const t=(s-km[i-1])/((km[i]-km[i-1])||1); return [0,1].map(j=>+(p[i-1][j]+(p[i][j]-p[i-1][j])*t).toFixed(5)); };
   return [en(d),...p.filter((x,i)=>km[i]>d&&km[i]<total-d),en(total-d)]; }
 function campo(rotulo,ej,tipo){ const l=document.createElement('label'); l.textContent=rotulo; const i=document.createElement(tipo||'input'); i.placeholder=ej; l.appendChild(i); return [l,i]; }
-function soloNumeros(i){ i.inputMode='numeric'; i.oninput=()=>{ i.value=i.value.replace(/\D/g,'').slice(0,4); }; }
+// Importe mayor que 0, con hasta dos decimales (punto o coma). Devuelve null si no lo es.
+function leerPasaje(t){ const v=t.trim().replace(',','.'); if(!/^\d{1,4}(\.\d{1,2})?$/.test(v)||!(+v>0)) return null; return +v%1?(+v).toFixed(2):String(+v); }
+const MAL_PASAJE='Escribe el pasaje como un número mayor que 0. Ej: 35 o 35.50';
 function casilla(texto,marcada,tipo){ const l=document.createElement('label'); l.className='casilla'; const i=document.createElement('input'); i.type=tipo||'checkbox'; i.checked=marcada; l.append(i,' '+texto); return [l,i]; }
 function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El recorrido es muy corto todavía.');
   const grabado=modo==='grabar'; apagar(); cuerpo.remove('grabando'); cuerpo.add('formulario'); barraA.replaceChildren();
   const [l1,leerRuta]=preguntaRuta();
-  const [l2,precio]=campo('Pasaje en RD$ (obligatorio)','Ej: 35'); soloNumeros(precio);
+  const [l2,precio]=campo('Pasaje en RD$ (obligatorio)','Ej: 35'); precio.inputMode='decimal';
   const l3=document.createElement('label'); l3.textContent='Vehículo'; const tipo=document.createElement('select'); ['Guagua','Carro de concho','Minibús'].forEach(t=>tipo.add(new Option(t))); l3.appendChild(tipo);
   const partes=['Toda la ruta','Solo un tramo','No sé'].map((t,i)=>{ const [l,r]=casilla(t,i===2,'radio'); r.name='parte'; r.value=t; return [l,r]; });
   const [l4,nota]=campo('Notas (opcional)','Horario, letrero o referencia','textarea');
@@ -566,12 +573,12 @@ function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El 
     if(v){ m.invalidateSize(); m.fitBounds(L.latLngBounds(puntos),{padding:[25,25],animate:false}); } },'enlace');
   ficha.innerHTML='';
   ficha.append(cabecera_('Datos del viaje',cancelar),rev,parrafo((metrosDe(puntos)/1000).toFixed(2)+' km '+(grabado?'grabados':'trazados')), l1,l2,l3,titulo_('¿Qué parte recorriste?',1),...partes.map(x=>x[0]),l4,l5,c1,c2,
-    botonA('Guardar aporte',()=>{ if(!/^\d{1,4}$/.test(precio.value.trim())){ aviso.textContent=precio.value.trim()?'El pasaje va solo en números.':'Escribe cuánto es el pasaje.'; return precio.focus(); }
+    botonA('Guardar aporte',()=>{ const pasaje=leerPasaje(precio.value); if(!pasaje){ aviso.textContent=precio.value.trim()?MAL_PASAJE:'Escribe cuánto es el pasaje.'; return precio.focus(); }
       const ruta=leerRuta(); if(ruta===null){ aviso.textContent=faltaRuta(); return; }
       if(!acepto.checked){ aviso.textContent='Marca la casilla para aceptar.'; return; }
       const final=cortar.checked?recortar(puntos,200):puntos;
       if(!final){ aviso.textContent='El recorrido es muy corto para quitar 200 m de cada lado. Graba más o desmarca esa casilla.'; return; }
-      const ok=guardarAporte({clase:'recorrido',ruta,precio:precio.value.trim(),tipo:tipo.value,completo:partes.find(x=>x[1].checked)[1].value,nota:nota.value.trim(),quien:quien.value.trim(),
+      const ok=guardarAporte({clase:'recorrido',ruta,precio:pasaje,tipo:tipo.value,completo:partes.find(x=>x[1].checked)[1].value,nota:nota.value.trim(),quien:quien.value.trim(),
         metodo:grabado?'grabado':'trazado',puntos:final});
       if(!ok){ aviso.textContent='⚠️ No se pudo guardar en este equipo.'; return; } if(grabado) olvidarGrabacion(); limpiarAporte(); misAportes(); },'grande fuerte'), aviso); ficha.scrollTop=0; }
 function archivo(a){ const {puntos:p=[],enviado,id,...datos}=a;
