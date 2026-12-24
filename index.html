@@ -167,6 +167,9 @@ body.tab-explorar:not(.abierto):not(.detalle):not(.aportando):not(.gps) #ubicar{
 body.aportando #completo{display:none}
 body.completo header,body.completo #filtros,body.completo #asa,body.completo #verrutas,body.completo #lista,body.completo #nav{display:none!important}
 body.completo #mapa{display:block!important;flex:1}
+.que-ruta [hidden]{display:none!important}
+#lista .que-ruta label.casilla{border:1px solid #D4D2DA;border-radius:12px;padding:12px;margin:8px 0}
+#lista .que-ruta label.casilla:has(input:checked){border:2px solid #6025CB;padding:11px}
 </style>
 <div id="entrada"><img src="icono.svg" alt=""><b>móntate</b><span>Tu ruta, sin preguntar</span></div>
 <header><div class="marca"><svg class="logo" viewBox="368 228 72 72"><rect x="368" y="228" width="72" height="72" rx="20" fill="#5B21C9"/><path d="M384 284V246l20 24 20-24v38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="384" cy="284" r="6" fill="#19D27A"/><circle cx="424" cy="284" r="6" fill="#FFC928"/></svg><span>móntate</span><button id="misfav" title="Favoritas">♡</button></div><h1 id="titulo">Rutas</h1><input id="q" placeholder="Busca ruta o sector"><small id="n"></small></header>
@@ -439,8 +442,8 @@ function opcion(ico,nombre,detalle,clic){ const d=document.createElement('button
   d.querySelector('b').textContent=nombre; d.querySelector('small').textContent=detalle; d.onclick=clic; return d; }
 function menuAportar(){ ficha.innerHTML=''; const mis=leer('aportes').length, notas=leer('reportes').length;
   ficha.append(titulo_('Aportar'),parrafo('No necesitas cuenta. Revisamos cada aporte antes de publicarlo.'),titulo_('Recorrido',1),
-    opcion('<path d="M3 11 22 2l-9 19-2-8z"/>','Grabar con GPS','Mientras vas en la guagua o el concho.',()=>pantallaGPS()),
-    opcion('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>','Trazar en el mapa','Marca el recorrido con el dedo.',trazar),
+    opcion('<path d="M3 11 22 2l-9 19-2-8z"/>','Grabar con GPS','Mientras vas en la guagua o el concho.',()=>antesDe('grabar')),
+    opcion('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>','Trazar en el mapa','Marca el recorrido con el dedo.',()=>antesDe('trazar')),
     titulo_('Otros datos',1),
     opcion('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.700 3.600 3 8 3s8-1.300 8-3V5M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/>','Actualizar pasaje','Indica cuánto pagaste.',()=>dato('pasaje')),
     opcion('<path d="M5 21V4h12l-2 4 2 4H5"/>','Reportar un cambio','Horario, recorrido o punto de abordaje.',()=>dato('cambio')));
@@ -474,6 +477,27 @@ function dato(clase){ ficha.innerHTML=''; const [l1,nombre]=selectorRuta('¿De q
       if(clase==='pasaje'&&!/^\d{1,4}$/.test(v)){ aviso.textContent='El pasaje va solo en números.'; return; }
       if(!guardarAporte({clase,ruta:nombre.value.trim(),precio:clase==='pasaje'?v:'',nota:clase==='cambio'?v:'',puntos:[]})){ aviso.textContent='⚠️ No se pudo guardar en este equipo.'; return; }
       misAportes(); },'grande fuerte'),aviso); ficha.scrollTop=0; }
+// ¿Es una ruta que ya está, una nueva o no se sabe? Se pregunta antes de empezar y se puede corregir al final.
+let viaje={clase:'ya',nombre:'',de:'',a:''};
+function preguntaRuta(){ const caja=document.createElement('div'); caja.className='que-ruta';
+  const [sel,cual]=selectorRuta('¿Cuál?','Elige la ruta');
+  const nueva=document.createElement('div'), [n1,nombre]=campo('Nombre o código (si tiene)','Ej: R20'), [n2,de]=campo('¿De dónde sale?','Ej: Km 9'), [n3,hasta]=campo('¿Hasta dónde llega?','Ej: Buenos Aires'); nueva.append(n1,n2,n3);
+  cual.value=viaje.clase==='ya'?viaje.nombre:''; nombre.value=viaje.clase==='nueva'?viaje.nombre:''; de.value=viaje.de; hasta.value=viaje.a;
+  const mostrar=()=>{ sel.hidden=viaje.clase!=='ya'; nueva.hidden=viaje.clase!=='nueva'; };
+  [['ya','Una que ya está'],['nueva','Una ruta nueva'],['nose','No sé']].forEach(([v,t])=>{ const [l,r]=casilla(t,viaje.clase===v,'radio'); r.name='clase-ruta'; r.onchange=()=>{ viaje.clase=v; mostrar(); }; caja.appendChild(l); });
+  caja.append(sel,nueva); mostrar();
+  // Devuelve el texto para la hoja, o null si falta algo.
+  const leerRuta=()=>{ const c=viaje.clase; viaje.nombre=(c==='ya'?cual:nombre).value.trim(); viaje.de=de.value.trim(); viaje.a=hasta.value.trim();
+    if(c==='nose') return 'Sin identificar';
+    if(c==='ya') return R.some(r=>r.ruta===viaje.nombre)?viaje.nombre:null;
+    if(!viaje.nombre&&!(viaje.de&&viaje.a)) return null;
+    return 'NUEVA: '+(viaje.nombre||'sin nombre')+(viaje.de||viaje.a?' ('+(viaje.de||'?')+' → '+(viaje.a||'?')+')':''); };
+  return [caja,leerRuta]; }
+const faltaRuta=()=>viaje.clase==='ya'?'Elige la ruta de la lista, o marca «Una ruta nueva».':'Escribe el nombre, o de dónde sale y hasta dónde llega.';
+function antesDe(tipo){ limpiarAporte(); cuerpo.add('formulario'); viaje={clase:'ya',nombre:'',de:'',a:''}; ficha.innerHTML='';
+  const [caja,leerRuta]=preguntaRuta(), aviso=document.createElement('p'); aviso.className='falta';
+  ficha.append(cabecera_(tipo==='grabar'?'¿Qué ruta vas a grabar?':'¿Qué ruta vas a trazar?',cerrarAporte),caja,
+    botonA('Empezar',()=>{ if(leerRuta()===null){ aviso.textContent=faltaRuta(); return; } cuerpo.remove('formulario'); tipo==='grabar'?pantallaGPS():trazar(); },'grande fuerte'),aviso); ficha.scrollTop=0; }
 // Antes de grabar se pide la ubicación; sin ella no se muestra ningún control de grabación.
 function pantallaGPS(problema){ limpiarAporte(); cuerpo.add('viendo','gps'); m.invalidateSize(); ficha.innerHTML='';
   const aviso=parrafo(problema||'La grabación aún no ha comenzado.'); if(problema) aviso.className='falta';
@@ -504,7 +528,7 @@ function campo(rotulo,ej,tipo){ const l=document.createElement('label'); l.textC
 function casilla(texto,marcada,tipo){ const l=document.createElement('label'); l.className='casilla'; const i=document.createElement('input'); i.type=tipo||'checkbox'; i.checked=marcada; l.append(i,' '+texto); return [l,i]; }
 function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El recorrido es muy corto todavía.');
   const grabado=modo==='grabar'; apagar(); cuerpo.remove('grabando'); cuerpo.add('formulario'); barraA.replaceChildren();
-  const [l1,nombre]=selectorRuta('Nombre o código de ruta (si lo sabes)','Elige o escribe una');
+  const [l1,leerRuta]=preguntaRuta();
   const [l2,precio]=campo('Pasaje en RD$','Ej: 35'); precio.inputMode='numeric';
   const l3=document.createElement('label'); l3.textContent='Vehículo'; const tipo=document.createElement('select'); ['Guagua','Carro de concho','Minibús'].forEach(t=>tipo.add(new Option(t))); l3.appendChild(tipo);
   const partes=['Toda la ruta','Solo un tramo','No sé'].map((t,i)=>{ const [l,r]=casilla(t,i===2,'radio'); r.name='parte'; r.value=t; return [l,r]; });
@@ -518,8 +542,9 @@ function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El 
   ficha.innerHTML='';
   ficha.append(cabecera_('Datos del viaje',cancelar),rev,parrafo((metrosDe(puntos)/1000).toFixed(2)+' km '+(grabado?'grabados':'trazados')), l1,l2,l3,titulo_('¿Qué parte recorriste?',1),...partes.map(x=>x[0]),l4,l5,c1,c2,
     botonA('Guardar aporte',()=>{ if(precio.value.trim()&&!/^\d{1,4}$/.test(precio.value.trim())){ aviso.textContent='El pasaje va solo en números.'; return precio.focus(); }
+      const ruta=leerRuta(); if(ruta===null){ aviso.textContent=faltaRuta(); return; }
       if(!acepto.checked){ aviso.textContent='Marca la casilla para aceptar.'; return; }
-      const ok=guardarAporte({clase:'recorrido',ruta:nombre.value.trim()||'Sin nombre',precio:precio.value.trim(),tipo:tipo.value,completo:partes.find(x=>x[1].checked)[1].value,nota:nota.value.trim(),quien:quien.value.trim(),
+      const ok=guardarAporte({clase:'recorrido',ruta,precio:precio.value.trim(),tipo:tipo.value,completo:partes.find(x=>x[1].checked)[1].value,nota:nota.value.trim(),quien:quien.value.trim(),
         metodo:grabado?'grabado':'trazado',puntos:cortar.checked?recortar(puntos,200):puntos});
       if(!ok){ aviso.textContent='⚠️ No se pudo guardar en este equipo.'; return; } limpiarAporte(); misAportes(); },'grande fuerte'), aviso); ficha.scrollTop=0; }
 function archivo(a){ const {puntos:p=[],enviado,id,...datos}=a;
