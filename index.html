@@ -162,6 +162,11 @@ body.tab-explorar:not(.abierto):not(.detalle):not(.aportando):not(.gps) #ubicar{
 .cab h2{margin:0;font-size:22px}
 .cab .accion.volver{flex:none;width:42px;height:42px;margin:0;padding:0;border-radius:50%;background:#F0EAFB;display:flex;align-items:center;justify-content:center}
 .cab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#completo{position:absolute;right:12px;top:68px;z-index:1000;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#fff;color:#17141F;box-shadow:0 2px 8px #0004;cursor:pointer}
+#completo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.aportando #completo{display:none}
+body.completo header,body.completo #filtros,body.completo #asa,body.completo #verrutas,body.completo #lista,body.completo #nav{display:none!important}
+body.completo #mapa{display:block!important;flex:1}
 </style>
 <div id="entrada"><img src="icono.svg" alt=""><b>móntate</b><span>Tu ruta, sin preguntar</span></div>
 <header><div class="marca"><svg class="logo" viewBox="368 228 72 72"><rect x="368" y="228" width="72" height="72" rx="20" fill="#5B21C9"/><path d="M384 284V246l20 24 20-24v38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="384" cy="284" r="6" fill="#19D27A"/><circle cx="424" cy="284" r="6" fill="#FFC928"/></svg><span>móntate</span><button id="misfav" title="Favoritas">♡</button></div><h1 id="titulo">Rutas</h1><input id="q" placeholder="Busca ruta o sector"><small id="n"></small></header>
@@ -174,7 +179,9 @@ const m = L.map('mapa',{fadeAnimation:false,markerZoomAnimation:false,maxZoom:19
 // Mapa de fondo Liberty (OpenFreeMap). Si el equipo no puede dibujarlo, queda el de imágenes.
 try{ const fondo=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}).addTo(m);
   // Nombres de calle desde más lejos (el estilo original los muestra muy de cerca).
-  const gl=fondo.getMaplibreMap(); gl.once('load',()=>{ gl.setLayerZoomRange('highway-name-minor',13,24); gl.setLayerZoomRange('highway-name-path',14,24); });
+  const gl=fondo.getMaplibreMap(); gl.once('load',()=>{ gl.setLayerZoomRange('highway-name-minor',13,24); gl.setLayerZoomRange('highway-name-path',14,24); 
+    // Negocios, bancos, farmacias y colegios también desde más lejos.
+    [['poi_r1',13],['poi_r7',14],['poi_r20',15]].forEach(([id,z])=>gl.setLayerZoomRange(id,z,24)); });
   m.attributionControl.addAttribution('OpenFreeMap © OpenMapTiles · © OpenStreetMap · Datos: INTRANT'); }
 catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap · Datos: INTRANT',maxZoom:19,updateWhenZooming:false,keepBuffer:4}).addTo(m);
  }
@@ -567,5 +574,18 @@ L.DomEvent.disableClickPropagation(ubicar); ubicar.onclick=()=>bc.onclick();
 m.attributionControl.setPosition('bottomleft');
 q_.onfocus=()=>{ if(seccion!=='rutas'){ irA('rutas'); } };
 marcar();
+
+// Pantalla completa: deja solo el mapa. En el iPhone la barra del navegador se queda.
+const completo=L.DomUtil.create('button','',mapaDiv); completo.id='completo'; L.DomEvent.disableClickPropagation(completo);
+function ponerCompleto(si){ document.body.classList.toggle('completo',si);
+  const t=si?'Salir de pantalla completa':'Ver el mapa en pantalla completa'; completo.title=t; completo.setAttribute('aria-label',t);
+  completo.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(si?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'"/></svg>';
+  const d=document.documentElement;
+  if(si){ if(d.requestFullscreen) d.requestFullscreen().catch(()=>{}); } else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
+completo.onclick=()=>ponerCompleto(!document.body.classList.contains('completo'));
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&document.body.classList.contains('completo')) ponerCompleto(false); });
+// Si al tocar el mapa aparece una lista o una ficha, se vuelve a la vista normal para verla.
+new MutationObserver(()=>{ if(document.body.classList.contains('completo')) ponerCompleto(false); }).observe(document.getElementById('lista'),{childList:true});
+ponerCompleto(false);
 document.getElementById('q').oninput=pintar; pintar();
 </script></html>
