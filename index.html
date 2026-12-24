@@ -10,7 +10,7 @@ header{padding:8px 10px}input{width:100%;box-sizing:border-box;border:0;border-r
 .f b{width:64px}small{color:#B9B3CC}.p span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#6C3CE1;color:#fff;border:2px solid #fff;border-radius:14px;padding:3px 10px;font-weight:bold;font-size:12px}
 .s{display:flex;gap:8px;margin:8px 0}.s button{flex:1;border:0;border-radius:12px;padding:9px;background:#2A2538;color:#fff}.s button.on{background:#6C3CE1}
 .e{background:#8A5A00;border-radius:10px;padding:3px 10px;font-size:12px}.c{background:#2A2538;border-radius:14px;padding:8px 12px;line-height:1.9;margin-bottom:10px}
-.leaflet-tile-pane{filter:saturate(.45) brightness(1.06) contrast(.94)}
+
 .ic span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border:3px solid;border-radius:50%;box-shadow:0 2px 5px #0005;font-size:15px}
 .fl b{display:block;color:#fff;font-size:12px;line-height:14px;text-align:center;text-shadow:0 0 2px #000}
 .p i{position:absolute;left:-6px;top:-6px;width:8px;height:8px;background:#6C3CE1;border:2px solid #fff;border-radius:50%}
@@ -51,7 +51,7 @@ small{color:#66626F}
 #filtros .extra+.extra{border-left:1px solid #DDDBE3}
 #filtros .extra.on{background:#F1EBFD;color:#6025CB;border-radius:10px}
 #filtros svg,.accion svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.leaflet-tile-pane{filter:saturate(.35) brightness(1.09) contrast(.9)}
+
 .p span{background:#fff;color:#17141F;border:0;border-radius:10px;padding:5px 7px 5px 11px;font-size:13px;box-shadow:0 2px 8px #0003}
 .p span:after{border-top-color:#fff;bottom:-6px}
 .p span b{background:#6025CB;color:#fff;border-radius:50%;width:20px;height:20px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:12px}
@@ -152,6 +152,13 @@ body,button,input,select,textarea,.leaflet-container{font-family:Inter,"Segoe UI
 #ubicar{display:none;position:absolute;right:14px;bottom:34px;z-index:1000;width:52px;height:52px;align-items:center;justify-content:center;border:0;border-radius:50%;background:#fff;color:#17141F;box-shadow:0 2px 10px #0004;cursor:pointer}
 body.tab-explorar:not(.abierto):not(.detalle):not(.aportando):not(.gps) #ubicar{display:flex}
 .pie>span{flex:none}
+
+#todas svg,#corazon svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#corazon.on svg{fill:currentColor}
+.cab{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:8px 0 10px;margin-bottom:10px;background:#fff;border-bottom:1px solid #E7E5EC}
+.cab h2{margin:0;font-size:22px}
+.cab .accion.volver{flex:none;width:42px;height:42px;margin:0;padding:0;border-radius:50%;background:#F0EAFB;display:flex;align-items:center;justify-content:center}
+.cab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <div id="entrada"><img src="icono.svg" alt=""><b>móntate</b><span>Tu ruta, sin preguntar</span></div>
 <header><div class="marca"><svg class="logo" viewBox="368 228 72 72"><rect x="368" y="228" width="72" height="72" rx="20" fill="#5B21C9"/><path d="M384 284V246l20 24 20-24v38" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="384" cy="284" r="6" fill="#19D27A"/><circle cx="424" cy="284" r="6" fill="#FFC928"/></svg><span>móntate</span><button id="misfav" title="Favoritas">♡</button></div><h1 id="titulo">Rutas</h1><input id="q" placeholder="Busca ruta o sector"><small id="n"></small></header>
@@ -224,6 +231,9 @@ function cerca(p){ limpiar(); solo(); punto(p,'Estás aquí','📍','#D32F2F',fa
   rutas.forEach(([r,d])=>fila(r.ruta,'a '+metros(d)+' <small>· recorrido aproximado</small>',()=>ver(r)));
   const est=METRO.flatMap(l=>l.estaciones.map(([n,la,lo])=>['🚇',n,la,lo])).concat(TELE.filter(l=>!l.obra).flatMap(l=>l.estaciones.map(([n,la,lo])=>['🚡',n,la,lo])))
     .map(e=>[e,distancia(p,[[e[2],e[3]],[e[2],e[3]]])]).filter(x=>x[1]<=1200).sort((a,b)=>a[1]-b[1]);
+  const junto=l=>l.estaciones.some(e=>distancia(p,[[e[1],e[2]],[e[1],e[2]]])<=1200);
+  TELE.filter(l=>!l.obra&&junto(l)).forEach(l=>{ linea2(linea,l.tramo,'#0E9F8E'); l.estaciones.forEach(([n,la,lo])=>estacion(linea,n,la,lo,'#0E9F8E','🚡 '+n)); });
+  METRO.filter(junto).forEach(l=>{ const c=l.ref==='1'?'#1565C0':'#D32F2F'; linea2(linea,l.tramos,c); l.estaciones.forEach(([n,la,lo])=>estacion(linea,n,la,lo,c,'🚇 '+n)); });
   if(est.length){ titulo('Metro y Teleférico'); est.forEach(([[i,n,la,lo],d])=>fila(i,esc(n)+' · a '+metros(d),()=>ir(n,la,lo,i+' '+esc(n)))); }
   const zona_=R.filter(r=>r.punto&&!T[r.ruta]&&r.ruta!=='M-47'&&distancia(p,[r.punto,r.punto])<=1500);
   if(zona_.length){ titulo('Sin recorrido, pero de esta zona ('+zona_.length+')'); zona_.forEach(r=>fila(r.ruta,esc(r.zona)+' <small>· zona aproximada</small>',()=>ver(r))); }
@@ -234,7 +244,7 @@ bc.onclick=()=>{ limpiar(); titulo('Buscando tu ubicación…');
   if(!navigator.geolocation) return elegir();
   navigator.geolocation.getCurrentPosition(x=>cerca([x.coords.latitude,x.coords.longitude]),elegir,{enableHighAccuracy:true,timeout:8000}); };
 let grupos={}, sola=false, elegida=null;
-const boton=L.DomUtil.create('button','',document.getElementById('mapa')); boton.id='todas'; boton.textContent='←'; boton.title='Volver';
+const boton=L.DomUtil.create('button','',document.getElementById('mapa')); boton.id='todas'; boton.innerHTML='<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; boton.title='Volver';
 L.DomEvent.disableClickPropagation(boton); boton.onclick=()=>{m.closePopup(); pintar(); m.setView([18.49,-69.93],12,{animate:false});};
 // Etiquetas con nombre; las que se taparian quedan como un punto hasta acercarse.
 function rotular(){ pines.clearLayers(); if(sola) return; const puestas=[];
@@ -365,7 +375,7 @@ function formulario(r,caja){ const t=document.createElement('textarea'); t.place
 // Vista de una ruta: botones flotantes, leyenda y ficha.
 const corazon=L.DomUtil.create('button','',mapaDiv); corazon.id='corazon'; L.DomEvent.disableClickPropagation(corazon);
 const leyenda=L.DomUtil.create('div','',mapaDiv); leyenda.id='leyenda';
-function pintarCorazon(r){ corazon.textContent=esFav(r)?'♥':'♡'; corazon.classList.toggle('on',esFav(r)); corazon.title=esFav(r)?'Quitar de favoritas':'Guardar en favoritas';
+function pintarCorazon(r){ corazon.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3 13.2 3 8.9A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 1.9c0 4.300-4 7.700-9 11.600z"/></svg>'; corazon.classList.toggle('on',esFav(r)); corazon.title=esFav(r)?'Quitar de favoritas':'Guardar en favoritas';
   corazon.onclick=()=>{ const f=leer('favoritas'); guardar('favoritas',esFav(r)?f.filter(x=>x!==r.ruta):f.concat(r.ruta)); pintarCorazon(r); }; }
 const verBase=ver;
 ver=function(r){ document.body.classList.add('detalle'); alto(innerHeight*.52,false); m.invalidateSize();
@@ -387,7 +397,7 @@ function misNotas(){ ficha.innerHTML=''; const n=leer('reportes');
   const texto=n.map(x=>x.fecha+' · '+x.ruta+': '+x.texto).join('\n');
   const t=document.createElement('textarea'); t.readOnly=true; t.value=texto; t.rows=8;
   const aviso=document.createElement('small');
-  ficha.append(boton_('← Volver',()=>pintar()),t,boton_('Copiar todo',()=>{ t.select();
+  ficha.append(cabecera_('Mis notas',()=>pintar()),t,boton_('Copiar todo',()=>{ t.select();
       (navigator.clipboard?navigator.clipboard.writeText(texto):Promise.reject()).then(()=>aviso.textContent='✔ Copiado',()=>aviso.textContent='Cópialo a mano: ya está seleccionado.'); }),
     boton_('Borrar notas',()=>{ if(confirm('¿Borrar tus '+n.length+' notas? No se pueden recuperar.')){ guardar('reportes',[]); pintar(); } }),aviso); ficha.scrollTop=0; }
 // Sección Aportar: grabar o trazar un recorrido, pasaje y cambios. Sin cuenta; se guarda en el equipo hasta que la persona lo envíe.
@@ -403,7 +413,7 @@ function dibujarAporte(){ capaAporte.clearLayers(); if(!puntos.length) return;
 function botonA(texto,clic,clase){ const b=document.createElement('button'); b.className='accion '+(clase||''); b.textContent=texto; b.onclick=clic; return b; }
 function parrafo(t){ const p=document.createElement('p'); p.textContent=t; return p; }
 function titulo_(t,clase){ const h=document.createElement(clase?'h3':'h2'); h.textContent=t; return h; }
-function volver_(clic){ return botonA('← Volver',clic,'volver'); }
+function cabecera_(texto,clic){ const c=document.createElement('div'); c.className='cab'; const b=botonA('',clic,'volver'); b.innerHTML='<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; b.setAttribute('aria-label','Volver'); c.append(b,titulo_(texto)); return c; }
 function barra(texto,...botones){ const s=document.createElement('div'); s.textContent=texto; const f=document.createElement('div'); f.append(...botones); barraA.replaceChildren(s,f); }
 function apagar(){ if(vigia!==null) navigator.geolocation.clearWatch(vigia); vigia=null; if(pantalla) pantalla.release().catch(()=>{}); pantalla=null; m.off('click',tocar); }
 function limpiarAporte(){ apagar(); pausado=false; modo=null; puntos=[]; capaAporte.clearLayers(); barraA.replaceChildren(); cuerpo.remove('aportando','grabando','formulario','viendo','gps'); }
@@ -443,7 +453,7 @@ function dato(clase){ ficha.innerHTML=''; const [l1,nombre]=selectorRuta('¿De q
   const [l2,valor]=clase==='pasaje'?campo('¿Cuánto pagaste?','RD$'):campo('¿Qué cambió?','Horario, recorrido, dónde se coge…','textarea'); if(clase==='pasaje') valor.inputMode='numeric';
   const aviso=document.createElement('p'); aviso.className='falta';
   const info=parrafo('ⓘ  Revisamos cada aporte antes de publicarlo.'); info.className='info';
-  ficha.append(volver_(()=>pintar()),titulo_(clase==='pasaje'?'Actualizar pasaje':'Reportar un cambio'),l1,l2,info,
+  ficha.append(cabecera_(clase==='pasaje'?'Actualizar pasaje':'Reportar un cambio',()=>pintar()),l1,l2,info,
     botonA('Guardar aporte',()=>{ const v=valor.value.trim(); if(!nombre.value.trim()||!v){ aviso.textContent='Completa los dos campos.'; return; }
       if(clase==='pasaje'&&!/^\d{1,4}$/.test(v)){ aviso.textContent='El pasaje va solo en números.'; return; }
       if(!guardarAporte({clase,ruta:nombre.value.trim(),precio:clase==='pasaje'?v:'',nota:clase==='cambio'?v:'',puntos:[]})){ aviso.textContent='⚠️ No se pudo guardar en este equipo.'; return; }
@@ -451,7 +461,7 @@ function dato(clase){ ficha.innerHTML=''; const [l1,nombre]=selectorRuta('¿De q
 // Antes de grabar se pide la ubicación; sin ella no se muestra ningún control de grabación.
 function pantallaGPS(problema){ limpiarAporte(); cuerpo.add('viendo','gps'); m.invalidateSize(); ficha.innerHTML='';
   const aviso=parrafo(problema||'La grabación aún no ha comenzado.'); if(problema) aviso.className='falta';
-  ficha.append(volver_(cerrarAporte),titulo_('Activa tu ubicación'),aviso,parrafo('Mantén la pantalla encendida y la app abierta durante el viaje.'),parrafo('Tú decides cuándo enviar el recorrido.'),
+  ficha.append(cabecera_('Activa tu ubicación',cerrarAporte),aviso,parrafo('Mantén la pantalla encendida y la app abierta durante el viaje.'),parrafo('Tú decides cuándo enviar el recorrido.'),
     botonA('Permitir ubicación',()=>{ if(!navigator.geolocation) return pantallaGPS('⚠️ Este equipo no permite usar la ubicación.');
       aviso.textContent='Buscando tu ubicación…';
       navigator.geolocation.getCurrentPosition(()=>{ if(cuerpo.contains('gps')) grabar(); },e=>{ if(cuerpo.contains('gps')) pantallaGPS(motivo(e)); },{enableHighAccuracy:true,timeout:15000}); },'grande fuerte'),
@@ -490,7 +500,7 @@ function terminar(){ if(puntos.length<2||metrosDe(puntos)<100) return alert('El 
   const rev=botonA('Revisar trazado',()=>{ const v=!cuerpo.contains('viendo'); cuerpo.toggle('viendo',v); rev.textContent=v?'Volver a los datos':'Revisar trazado';
     if(v){ m.invalidateSize(); m.fitBounds(L.latLngBounds(puntos),{padding:[25,25],animate:false}); } },'enlace');
   ficha.innerHTML='';
-  ficha.append(volver_(cancelar),rev,titulo_('Datos del viaje'),parrafo((metrosDe(puntos)/1000).toFixed(2)+' km '+(grabado?'grabados':'trazados')), l1,l2,l3,titulo_('¿Qué parte recorriste?',1),...partes.map(x=>x[0]),l4,l5,c1,c2,
+  ficha.append(cabecera_('Datos del viaje',cancelar),rev,parrafo((metrosDe(puntos)/1000).toFixed(2)+' km '+(grabado?'grabados':'trazados')), l1,l2,l3,titulo_('¿Qué parte recorriste?',1),...partes.map(x=>x[0]),l4,l5,c1,c2,
     botonA('Guardar aporte',()=>{ if(precio.value.trim()&&!/^\d{1,4}$/.test(precio.value.trim())){ aviso.textContent='El pasaje va solo en números.'; return precio.focus(); }
       if(!acepto.checked){ aviso.textContent='Marca la casilla para aceptar.'; return; }
       const ok=guardarAporte({clase:'recorrido',ruta:nombre.value.trim()||'Sin nombre',precio:precio.value.trim(),tipo:tipo.value,completo:partes.find(x=>x[1].checked)[1].value,nota:nota.value.trim(),quien:quien.value.trim(),
@@ -513,7 +523,7 @@ function enviar(a,aviso){ if(BUZON.url) return alBuzon(a,aviso);
   const l=document.createElement('a'); l.href=URL.createObjectURL(f); l.download=f.name; l.click(); setTimeout(()=>URL.revokeObjectURL(l.href),1000);
   aviso.textContent='Se descargó '+f.name+'. Mándanos ese archivo.'; }
 function misAportes(){ salirDetalle(); cuerpo.remove('viendo'); capaAporte.clearLayers(); ficha.innerHTML='';
-  ficha.append(volver_(()=>pintar()),titulo_('Mis aportes'));
+  ficha.append(cabecera_('Mis aportes',()=>pintar()));
   leer('aportes').forEach((a,n)=>{ const d=document.createElement('div'); d.className='aporte'; const aviso=document.createElement('small'), conTrazo=a.puntos&&a.puntos.length>1;
     const t=document.createElement('b'); t.textContent=a.ruta+(a.precio?' · RD$'+a.precio:'');
     const s=document.createElement('small'); s.textContent=(conTrazo?a.tipo+' · '+a.metodo+' · '+(metrosDe(a.puntos)/1000).toFixed(1)+' km':a.clase==='pasaje'?'Pasaje':'Cambio: '+a.nota)+' · '+a.fecha+(a.enviado?' · ✔ Enviado':'');
@@ -528,7 +538,7 @@ const q_=document.getElementById('q'), nav=document.getElementById('nav'), verRu
 const SECCIONES=[['explorar','Explorar','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.500 5.500L8 16l2.500-5.500z"/>'],
   ['rutas','Rutas','<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 15h.01M16 15h.01M7 18v3M17 18v3"/>'],
   ['aportar','Aportar','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
-  ['favoritos','Favoritos','<path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 6a4.500 4.500 0 0 1 9 2.500C21 14.500 12 20 12 20z"/>']];
+  ['favoritos','Favoritos','<path d="M12 20.5C7 16.6 3 13.2 3 8.9A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 1.9c0 4.300-4 7.700-9 11.600z"/>']];
 SECCIONES.forEach(([id,nombre,ico])=>{ const b=document.createElement('button'); b.dataset.s=id; b.innerHTML=svg(ico)+'<span>'+nombre+'</span>'; b.onclick=()=>irA(id); nav.appendChild(b); });
 function marcar(){ SECCIONES.forEach(([id])=>cuerpo.toggle('tab-'+id,id===seccion)); nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===seccion)); }
 function irA(id){ if(modo) return; seccion=id; limpiarAporte(); [capaMetro,capaTele].forEach(c=>m.removeLayer(c)); bm.classList.remove('on'); bt.classList.remove('on'); mapaDiv.classList.remove('conmetro');
