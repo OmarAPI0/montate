@@ -173,6 +173,8 @@ const T = {"R11": [[[18.42604, -69.99172], [18.42643, -69.99181], [18.42682, -69
 const m = L.map('mapa',{fadeAnimation:false,markerZoomAnimation:false,maxZoom:19}).setView([18.49,-69.93],12);
 // Mapa de fondo Liberty (OpenFreeMap). Si el equipo no puede dibujarlo, queda el de imágenes.
 try{ const fondo=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}).addTo(m);
+  // Nombres de calle desde más lejos (el estilo original los muestra muy de cerca).
+  const gl=fondo.getMaplibreMap(); gl.once('load',()=>{ gl.setLayerZoomRange('highway-name-minor',13,24); gl.setLayerZoomRange('highway-name-path',14,24); });
   m.attributionControl.addAttribution('OpenFreeMap © OpenMapTiles · © OpenStreetMap · Datos: INTRANT'); }
 catch(e){ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap · Datos: INTRANT',maxZoom:19,updateWhenZooming:false,keepBuffer:4}).addTo(m);
  }
